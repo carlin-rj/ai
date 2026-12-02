@@ -157,8 +157,8 @@ if (! function_exists('once')) {
         static $values = null;
         static $globalScope = null;
 
-        $values ??= new WeakMap();
-        $globalScope ??= new stdClass();
+        $values ??= new WeakMap;
+        $globalScope ??= new stdClass;
 
         $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 2);
         $file = $trace[0]['file'] ?? '';

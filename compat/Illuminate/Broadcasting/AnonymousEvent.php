@@ -42,14 +42,14 @@ class AnonymousEvent implements ShouldBroadcast
     /**
      * The channels the event should be broadcast on.
      *
-     * @var array<int, \Illuminate\Broadcasting\Channel|string>
+     * @var array<int, Channel|string>
      */
     protected array $channels;
 
     /**
      * Create a new anonymous broadcastable event instance.
      *
-     * @param  \Illuminate\Broadcasting\Channel|array<int, \Illuminate\Broadcasting\Channel|string>|string  $channels
+     * @param  Channel|array<int, Channel|string>|string  $channels
      */
     public function __construct(Channel|array|string $channels)
     {
@@ -149,7 +149,7 @@ class AnonymousEvent implements ShouldBroadcast
     /**
      * Get the channels the event should broadcast on.
      *
-     * @return array<int, \Illuminate\Broadcasting\Channel|string>
+     * @return array<int, Channel|string>
      */
     public function broadcastOn(): array
     {

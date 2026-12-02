@@ -3,13 +3,13 @@
 namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
+use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Contracts\Validation\ValidationRule;
 
-if (interface_exists(\Illuminate\Contracts\Validation\ValidationRule::class)) {
-    abstract class CompatValidationRule implements \Illuminate\Contracts\Validation\ValidationRule
-    {
-    }
+if (interface_exists(ValidationRule::class)) {
+    abstract class CompatValidationRule implements ValidationRule {}
 } else {
-    abstract class CompatValidationRule implements \Illuminate\Contracts\Validation\Rule
+    abstract class CompatValidationRule implements Rule
     {
         protected ?string $compatMessage = null;
 

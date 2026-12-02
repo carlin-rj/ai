@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use Illuminate\Validation\Validator;
 use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Classification\Boolean;
 use Laravel\Ai\Classification\CollectionChoice;
@@ -310,7 +311,7 @@ class AiServiceProvider extends ServiceProvider
      */
     protected function registerCompatValidationRules(): void
     {
-        if (method_exists(\Illuminate\Validation\Validator::class, 'validateList')) {
+        if (method_exists(Validator::class, 'validateList')) {
             return;
         }
 

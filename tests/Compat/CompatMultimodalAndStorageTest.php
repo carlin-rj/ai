@@ -142,7 +142,7 @@ class CompatMultimodalAndStorageTest extends CompatTestCase
         Storage::fake('local');
         config(['filesystems.default' => 'local']);
 
-        $counter = new \stdClass();
+        $counter = new \stdClass;
         $counter->calls = 0;
 
         $objA = new class

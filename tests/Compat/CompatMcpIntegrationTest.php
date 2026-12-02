@@ -4,7 +4,9 @@ namespace Tests\Compat;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Http;
+use Laravel\Mcp\Client;
 use Laravel\Mcp\Client\Primitives\Tool as McpClientTool;
+use Laravel\Mcp\Client\Schema\ToolResult;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
@@ -38,7 +40,7 @@ class CompatMcpIntegrationTest extends CompatTestCase
             }
         };
 
-        $fakeClient = new class extends \Laravel\Mcp\Client
+        $fakeClient = new class extends Client
         {
             public function __construct() {}
 
@@ -49,9 +51,9 @@ class CompatMcpIntegrationTest extends CompatTestCase
 
             public function disconnect(): void {}
 
-            public function callTool(McpClientTool|string $tool, array $arguments = []): \Laravel\Mcp\Client\Schema\ToolResult
+            public function callTool(McpClientTool|string $tool, array $arguments = []): ToolResult
             {
-                return new \Laravel\Mcp\Client\Schema\ToolResult(
+                return new ToolResult(
                     content: [['type' => 'text', 'text' => 'Client tool result for '.($arguments['query'] ?? '')]],
                     isError: false,
                 );

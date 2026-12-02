@@ -8,12 +8,16 @@ use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
 use Laravel\Ai\AiManager;
 use Laravel\Ai\AnonymousAgent;
+use Laravel\Ai\Concerns\RemembersConversations;
+use Laravel\Ai\Contracts\Agent;
+use Laravel\Ai\Contracts\Conversational;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
+use Laravel\Ai\Promptable;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\Data\FinishReason;
@@ -143,10 +147,10 @@ class CompatAgentAndConversationTest extends CompatTestCase
             ]),
         ]);
 
-        $remembers = new class implements \Laravel\Ai\Contracts\Agent, \Laravel\Ai\Contracts\Conversational
+        $remembers = new class implements Agent, Conversational
         {
-            use \Laravel\Ai\Concerns\RemembersConversations;
-            use \Laravel\Ai\Promptable;
+            use Promptable;
+            use RemembersConversations;
 
             public function instructions(): string
             {

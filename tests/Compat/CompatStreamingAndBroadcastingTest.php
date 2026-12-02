@@ -5,11 +5,10 @@ namespace Tests\Compat;
 use Illuminate\Broadcasting\AnonymousEvent;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Audio;
-use Laravel\Ai\Compat\Broadcasting\StreamEventBroadcast;
-use Laravel\Ai\Compat\Broadcasting\StreamEventBroadcastNow;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Image;
 use Laravel\Ai\Jobs\BroadcastAgent;
@@ -20,6 +19,7 @@ use Laravel\Ai\Jobs\GenerateTranscription;
 use Laravel\Ai\Jobs\InvokeAgent;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
+use Laravel\Ai\Responses\QueuedAgentResponse;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Streaming\Events\StreamEnd;
 use Laravel\Ai\Streaming\Events\StreamStart;
@@ -98,7 +98,7 @@ class CompatStreamingAndBroadcastingTest extends CompatTestCase
                 && $dispatched->shouldBroadcastNow();
         });
 
-        $privateEvent = \Illuminate\Support\Facades\Broadcast::private('orders.1')
+        $privateEvent = Broadcast::private('orders.1')
             ->as('order.updated')
             ->with(['id' => 1]);
         $this->assertInstanceOf(AnonymousEvent::class, $privateEvent);
@@ -128,7 +128,7 @@ class CompatStreamingAndBroadcastingTest extends CompatTestCase
             $called = true;
         })->catch(function (): void {});
 
-        $this->assertInstanceOf(\Laravel\Ai\Responses\QueuedAgentResponse::class, $queued);
+        $this->assertInstanceOf(QueuedAgentResponse::class, $queued);
         $this->assertFalse($called);
         Queue::assertPushed(InvokeAgent::class);
     }
