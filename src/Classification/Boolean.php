@@ -5,7 +5,7 @@ namespace Laravel\Ai\Classification;
 use InvalidArgumentException;
 use Laravel\Ai\Contracts\Question;
 
-final readonly class Boolean implements Question
+final class Boolean implements Question
 {
     /**
      * Create a new yes / no question whose answer is the probability of "true".
@@ -16,8 +16,8 @@ final readonly class Boolean implements Question
      * @throws InvalidArgumentException if the criteria describe anything but the true and false cases.
      */
     public function __construct(
-        public string|array $instructions,
-        public ?array $criteria = null,
+        public readonly string|array $instructions,
+        public readonly ?array $criteria = null,
     ) {
         if ($criteria !== null && array_diff(array_keys($criteria), ['true', 'false']) !== []) {
             throw new InvalidArgumentException('Boolean criteria may only describe the "true" and "false" cases.');

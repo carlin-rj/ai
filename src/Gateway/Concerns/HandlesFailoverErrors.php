@@ -5,6 +5,7 @@ namespace Laravel\Ai\Gateway\Concerns;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
@@ -27,7 +28,15 @@ trait HandlesFailoverErrors
         try {
             return retry(
                 2,
-                $callback,
+                function () use ($callback) {
+                    $result = $callback();
+
+                    if ($result instanceof Response && $result->failed()) {
+                        $result->throw();
+                    }
+
+                    return $result;
+                },
                 fn (int $attempt, Throwable $exception): int => $this->retryAfterSeconds($exception) * 1000,
                 fn (Throwable $exception): bool => $this->retryAfterSeconds($exception) !== null,
             );
@@ -41,7 +50,9 @@ trait HandlesFailoverErrors
 
                 if ($this->isInvalidApiKey($requestException)) {
                     throw new InvalidApiKeyException(
-                        $providerName, $requestException->response, $requestException->truncateExceptionsAt
+                        $providerName,
+                        $requestException->response,
+                        property_exists($requestException, 'truncateExceptionsAt') ? $requestException->truncateExceptionsAt : null,
                     );
                 }
 

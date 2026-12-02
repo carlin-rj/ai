@@ -7,6 +7,7 @@ use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use IteratorAggregate;
+use Laravel\Ai\Compat\Http\StreamResponder;
 use Laravel\Ai\Responses\Data\Citation as CitationData;
 use Laravel\Ai\Responses\Data\Meta;
 use Laravel\Ai\Responses\Data\TextUsage;
@@ -181,13 +182,13 @@ class StreamableAgentResponse implements IteratorAggregate, Responsable
             return $this->protocol->response($this);
         }
 
-        return response()->stream(function () {
+        return StreamResponder::stream(function () {
             foreach ($this as $event) {
                 yield 'data: '.($event)."\n\n";
             }
 
             yield "data: [DONE]\n\n";
-        }, headers: [
+        }, [
             // Without these a proxy may buffer or transcode the body, holding every event back until the run ends...
             'Cache-Control' => 'no-cache, no-transform',
             'Content-Type' => 'text/event-stream',

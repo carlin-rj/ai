@@ -6,6 +6,7 @@ use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\TranscribableAudio;
 use Laravel\Ai\Contracts\Gateway\EmbeddingGateway;
 use Laravel\Ai\Contracts\Gateway\StepTextGateway;
@@ -118,11 +119,11 @@ class OpenAiCompatibleGateway implements EmbeddingGateway, StepTextGateway, Tran
             $provider->name(),
             fn () => $this->client($provider, $timeout)
                 ->attach('file', $audio->content(), $this->audioFilename($audio), array_filter(['Content-Type' => $audio->mimeType()]))
-                ->post('audio/transcriptions', array_merge(array_filter([
+                ->post('audio/transcriptions', MultipartData::flatten(array_merge(array_filter([
                     'model' => $model,
                     'language' => $language,
                     'response_format' => $diarize ? 'diarized_json' : 'json',
-                ]), $providerOptions)),
+                ]), $providerOptions))),
         );
 
         $data = $response->json();

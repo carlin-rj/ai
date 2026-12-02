@@ -1,0 +1,131 @@
+name: compat-tests
+
+on:
+  push:
+    branches:
+      - compat/laravel-8-11
+      - '*.x'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compat-matrix:
+    name: Compat PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.1'
+            laravel: 8
+            testbench: '^6.24'
+            phpunit: '^9.5'
+            lint: true
+          - php: '8.1'
+            laravel: 9
+            testbench: '^7.15'
+            phpunit: '^9.5'
+          - php: '8.1'
+            laravel: 10
+            testbench: '^8.15'
+            phpunit: '^10.5'
+          - php: '8.2'
+            laravel: 11
+            testbench: '^9.0'
+            phpunit: '^11.0'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Lint PHP 8.1 syntax
+        if: matrix.lint
+        run: php tools/lint-php81.php
+
+      - name: Create isolated matrix harness
+        run: |
+          mkdir -p /tmp/compat-matrix
+          cat <<JSON > /tmp/compat-matrix/composer.json
+          {
+            "name": "compat-matrix/laravel-${{ matrix.laravel }}",
+            "require": {
+              "php": "^${{ matrix.php }}",
+              "laravel/ai": "@dev"
+            },
+            "require-dev": {
+              "orchestra/testbench": "${{ matrix.testbench }}",
+              "phpunit/phpunit": "${{ matrix.phpunit }}"
+            },
+            "autoload-dev": {
+              "psr-4": {
+                "Tests\\\\Compat\\\\": "${{ github.workspace }}/tests/Compat/"
+              }
+            },
+            "repositories": [
+              {
+                "type": "path",
+                "url": "${{ github.workspace }}",
+                "options": { "symlink": true }
+              }
+            ],
+            "minimum-stability": "dev",
+            "prefer-stable": true
+          }
+          JSON
+          composer --working-dir=/tmp/compat-matrix install --prefer-dist --no-interaction --no-progress
+
+      - name: Run Compat PHPUnit suite
+        working-directory: /tmp/compat-matrix
+        run: php vendor/bin/phpunit --bootstrap vendor/autoload.php -c "${{ github.workspace }}/phpunit-compat.xml"
+
+  full-suite:
+    name: Full Pest PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.3'
+            laravel: 11
+            testbench: '^9.0'
+          - php: '8.4'
+            laravel: 12
+            testbench: '^10.6'
+          - php: '8.4'
+            laravel: 13
+            testbench: '^11.0'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress --with="illuminate/contracts=^${{ matrix.laravel }}" --with="orchestra/testbench=${{ matrix.testbench }}"
+
+      - name: Run Pest Unit & Feature suites
+        run: php vendor/bin/pest --testsuite=Unit,Feature --parallel
+
+      - name: Run Compat PHPUnit suite
+        run: php vendor/bin/phpunit -c phpunit-compat.xml

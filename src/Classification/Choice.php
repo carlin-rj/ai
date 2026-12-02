@@ -5,7 +5,7 @@ namespace Laravel\Ai\Classification;
 use InvalidArgumentException;
 use Laravel\Ai\Contracts\Question;
 
-final readonly class Choice implements Question
+final class Choice implements Question
 {
     /**
      * Create a new single-choice question whose answer is one of the given options.
@@ -16,8 +16,8 @@ final readonly class Choice implements Question
      * @throws InvalidArgumentException if fewer than two options are given or any option name is not a string.
      */
     public function __construct(
-        public string|array $instructions,
-        public array $options,
+        public readonly string|array $instructions,
+        public readonly array $options,
     ) {
         if (count($options) < 2) {
             throw new InvalidArgumentException('A choice question requires at least two options.');

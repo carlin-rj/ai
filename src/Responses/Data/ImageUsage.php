@@ -2,7 +2,7 @@
 
 namespace Laravel\Ai\Responses\Data;
 
-readonly class ImageUsage extends TextUsage
+class ImageUsage extends TextUsage
 {
     /**
      * @param  int|null  $imageInputTokens  Subset of the input tokens billed for images, or null when unreported.
@@ -14,8 +14,8 @@ readonly class ImageUsage extends TextUsage
         ?int $cacheReadInputTokens = null,
         ?int $cacheWriteInputTokens = null,
         ?int $reasoningTokens = null,
-        public ?int $imageInputTokens = null,
-        public ?int $imageOutputTokens = null,
+        public readonly ?int $imageInputTokens = null,
+        public readonly ?int $imageOutputTokens = null,
     ) {
         parent::__construct($inputTokens, $outputTokens, $cacheReadInputTokens, $cacheWriteInputTokens, $reasoningTokens);
     }

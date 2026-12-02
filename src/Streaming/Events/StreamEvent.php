@@ -2,9 +2,12 @@
 
 namespace Laravel\Ai\Streaming\Events;
 
+use Illuminate\Broadcasting\AnonymousEvent;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Support\Facades\Broadcast;
+use Laravel\Ai\Compat\Broadcasting\StreamEventBroadcast;
+use Laravel\Ai\Compat\Broadcasting\StreamEventBroadcastNow;
 
 abstract class StreamEvent implements \Stringable
 {
@@ -23,10 +26,20 @@ abstract class StreamEvent implements \Stringable
     public function broadcast(Channel|array $channels, bool $now = false): void
     {
         try {
-            Broadcast::on($channels)
-                ->as($this->broadcastAs())
-                ->with($this->toArray())
-                ->{$now ? 'sendNow' : 'send'}();
+            if (class_exists(AnonymousEvent::class)) {
+                Broadcast::on($channels)
+                    ->as($this->broadcastAs())
+                    ->with($this->toArray())
+                    ->{$now ? 'sendNow' : 'send'}();
+
+                return;
+            }
+
+            $event = $now
+                ? new StreamEventBroadcastNow($channels, $this->broadcastAs(), $this->toArray())
+                : new StreamEventBroadcast($channels, $this->broadcastAs(), $this->toArray());
+
+            event($event);
         } catch (BroadcastException $broadcastException) {
             report($broadcastException);
         }

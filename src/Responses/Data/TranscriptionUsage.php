@@ -2,7 +2,7 @@
 
 namespace Laravel\Ai\Responses\Data;
 
-readonly class TranscriptionUsage extends TextUsage
+class TranscriptionUsage extends TextUsage
 {
     /**
      * @param  float|null  $audioSeconds  Duration of the transcribed audio in seconds, or null when unreported.
@@ -13,7 +13,7 @@ readonly class TranscriptionUsage extends TextUsage
         ?int $cacheReadInputTokens = null,
         ?int $cacheWriteInputTokens = null,
         ?int $reasoningTokens = null,
-        public ?float $audioSeconds = null,
+        public readonly ?float $audioSeconds = null,
     ) {
         parent::__construct($inputTokens, $outputTokens, $cacheReadInputTokens, $cacheWriteInputTokens, $reasoningTokens);
     }

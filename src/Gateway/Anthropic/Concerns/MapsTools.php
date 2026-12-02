@@ -26,7 +26,7 @@ trait MapsTools
     /**
      * Anthropic's dated version identifier for the hosted tool search tool.
      */
-    protected const TOOL_SEARCH_TOOL_VERSION = '20251119';
+    protected static string $toolSearchToolVersion = '20251119';
 
     /**
      * Map the given tools to Anthropic tool definitions.
@@ -44,7 +44,7 @@ trait MapsTools
                 $strategy = $tool->strategy === 'bm25' ? 'bm25' : 'regex';
 
                 $mapped[] = [
-                    'type' => "tool_search_tool_{$strategy}_".self::TOOL_SEARCH_TOOL_VERSION,
+                    'type' => "tool_search_tool_{$strategy}_".self::$toolSearchToolVersion,
                     'name' => "tool_search_tool_{$strategy}",
                     ...array_diff_key($tool->providerOptions(Lab::Anthropic), ['strategy' => true, 'type' => true, 'name' => true]),
                 ];

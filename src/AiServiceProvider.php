@@ -12,6 +12,7 @@ use Illuminate\Support\Stringable;
 use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Classification\Boolean;
 use Laravel\Ai\Classification\CollectionChoice;
+use Laravel\Ai\Compat\CompatBootstrapper;
 use Laravel\Ai\Console\Commands\ChatCommand;
 use Laravel\Ai\Console\Commands\MakeAgentCommand;
 use Laravel\Ai\Console\Commands\MakeAgentMiddlewareCommand;
@@ -44,6 +45,8 @@ class AiServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        CompatBootstrapper::boot();
+
         if ($this->app->runningInConsole()) {
             $this->registerCommands();
             $this->registerPublishing();
@@ -237,9 +240,15 @@ class AiServiceProvider extends ServiceProvider
             __DIR__.'/../stubs/agent-middleware.stub' => base_path('stubs/agent-middleware.stub'),
         ], 'ai-stubs');
 
-        $this->publishesMigrations([
-            __DIR__.'/../database/migrations' => database_path('migrations'),
-        ]);
+        if (method_exists($this, 'publishesMigrations')) {
+            $this->publishesMigrations([
+                __DIR__.'/../database/migrations' => database_path('migrations'),
+            ]);
+        } else {
+            $this->publishes([
+                __DIR__.'/../database/migrations' => database_path('migrations'),
+            ], ['ai', 'ai-migrations']);
+        }
     }
 
     /**

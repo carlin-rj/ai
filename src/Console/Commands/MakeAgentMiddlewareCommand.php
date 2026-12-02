@@ -19,6 +19,13 @@ class MakeAgentMiddlewareCommand extends GeneratorCommand
     protected $name = 'make:agent-middleware';
 
     /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Create a new agent middleware';
+
+    /**
      * The type of class being generated.
      *
      * @var string

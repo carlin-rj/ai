@@ -5,15 +5,15 @@ namespace Laravel\Ai\Responses\Data;
 use Illuminate\Contracts\Support\Arrayable;
 use JsonSerializable;
 
-readonly class Usage implements Arrayable, JsonSerializable
+class Usage implements Arrayable, JsonSerializable
 {
     /**
      * @param  int  $inputTokens  Total input tokens.
      * @param  int  $outputTokens  Total output tokens.
      */
     public function __construct(
-        public int $inputTokens = 0,
-        public int $outputTokens = 0,
+        public readonly int $inputTokens = 0,
+        public readonly int $outputTokens = 0,
     ) {}
 
     /**

@@ -9,8 +9,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
-use function Laravel\Prompts\confirm;
-
 #[AsCommand(name: 'make:agent')]
 #[Description('Create a new agent')]
 class MakeAgentCommand extends GeneratorCommand
@@ -21,6 +19,13 @@ class MakeAgentCommand extends GeneratorCommand
      * @var string
      */
     protected $name = 'make:agent';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Create a new agent';
 
     /**
      * The type of class being generated.
@@ -87,16 +92,19 @@ class MakeAgentCommand extends GeneratorCommand
      *
      * @return void
      */
-    #[\Override]
     protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output)
     {
-        if ($this->didReceiveOptions($input)) {
+        if (method_exists($this, 'didReceiveOptions') && $this->didReceiveOptions($input)) {
             return;
         }
 
-        $input->setOption('structured', confirm(
-            label: 'Will your agent generate structured output?',
-            default: false,
-        ));
+        $structured = function_exists('Laravel\\Prompts\\confirm')
+            ? \Laravel\Prompts\confirm(
+                label: 'Will your agent generate structured output?',
+                default: false,
+            )
+            : $this->confirm('Will your agent generate structured output?', false);
+
+        $input->setOption('structured', $structured);
     }
 }

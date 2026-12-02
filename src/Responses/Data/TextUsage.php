@@ -2,7 +2,7 @@
 
 namespace Laravel\Ai\Responses\Data;
 
-readonly class TextUsage extends Usage
+class TextUsage extends Usage
 {
     /**
      * @param  int  $inputTokens  Total input tokens, including any cached or cache-written tokens.
@@ -14,9 +14,9 @@ readonly class TextUsage extends Usage
     public function __construct(
         int $inputTokens = 0,
         int $outputTokens = 0,
-        public ?int $cacheReadInputTokens = null,
-        public ?int $cacheWriteInputTokens = null,
-        public ?int $reasoningTokens = null,
+        public readonly ?int $cacheReadInputTokens = null,
+        public readonly ?int $cacheWriteInputTokens = null,
+        public readonly ?int $reasoningTokens = null,
     ) {
         parent::__construct($inputTokens, $outputTokens);
     }

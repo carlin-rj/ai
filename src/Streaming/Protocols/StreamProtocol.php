@@ -3,6 +3,7 @@
 namespace Laravel\Ai\Streaming\Protocols;
 
 use Generator;
+use Laravel\Ai\Compat\Http\StreamResponder;
 use Laravel\Ai\Exceptions\StreamErrorException;
 use Laravel\Ai\Responses\StreamableAgentResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,7 +45,7 @@ abstract class StreamProtocol
      */
     public function response(StreamableAgentResponse $response): Response
     {
-        return response()->stream(function () use ($response) {
+        return StreamResponder::stream(function () use ($response) {
             try {
                 foreach ($this->parts($response) as $part) {
                     yield $this->encode($part);
@@ -68,7 +69,7 @@ abstract class StreamProtocol
             if (($terminator = $this->terminator()) !== null) {
                 yield $terminator;
             }
-        }, headers: $this->headers());
+        }, $this->headers());
     }
 
     /**

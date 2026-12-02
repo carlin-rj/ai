@@ -4,6 +4,7 @@ namespace Laravel\Ai\Gateway\Gemini;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Str;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\StorableFile;
 use Laravel\Ai\Contracts\Gateway\FileGateway;
 use Laravel\Ai\Contracts\Providers\FileProvider;
@@ -57,9 +58,9 @@ class GeminiFileGateway implements FileGateway
 
         $response = $this->withErrorHandling($provider->name(), fn () => $this->client($provider)->attach(
             'file', $content, $name, ['Content-Type' => $mime]
-        )->post("{$uploadUrl}/files", array_replace_recursive([
+        )->post("{$uploadUrl}/files", MultipartData::flatten(array_replace_recursive([
             'file' => ['display_name' => $name],
-        ], $providerOptions))->throw());
+        ], $providerOptions)))->throw());
 
         return (new StoredFileResponse($response->json('file.name')))->withRawResponse($response);
     }

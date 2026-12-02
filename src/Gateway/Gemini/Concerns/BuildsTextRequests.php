@@ -19,7 +19,7 @@ trait BuildsTextRequests
      *
      * @var array<int, string>
      */
-    private const TOP_LEVEL_INTERACTION_KEYS = [
+    private static array $topLevelInteractionKeys = [
         'agent', 'agent_config', 'background', 'environment', 'labels',
         'previous_interaction_id', 'response_format', 'safety_settings',
         'service_tier', 'store', 'user_metadata', 'webhook_config',
@@ -142,7 +142,7 @@ trait BuildsTextRequests
         }
 
         foreach ($providerOptions as $key => $value) {
-            if (in_array($snakeKey = Str::snake($key), self::TOP_LEVEL_INTERACTION_KEYS, true)) {
+            if (in_array($snakeKey = Str::snake($key), self::$topLevelInteractionKeys, true)) {
                 $body[$snakeKey] = $value;
                 unset($providerOptions[$key]);
             }

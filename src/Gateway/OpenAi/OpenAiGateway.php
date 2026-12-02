@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\StorableFile;
 use Laravel\Ai\Contracts\Files\TranscribableAudio;
 use Laravel\Ai\Contracts\Gateway\Gateway;
@@ -145,14 +146,14 @@ class OpenAiGateway implements Gateway, StepTextGateway
             $request = $request->attach('mask', $this->imageEditContent($mask), 'mask.png');
         }
 
-        return $request->post('images/edits', array_merge($providerOptions, array_filter([
+        return $request->post('images/edits', MultipartData::flatten(array_merge($providerOptions, array_filter([
             'model' => $model,
             'prompt' => $prompt,
             ...$provider->defaultImageOptions($size, $quality),
             ...($isGptImage
                 ? ['moderation' => $providerOptions['moderation'] ?? 'low']
                 : ['response_format' => 'b64_json']),
-        ])));
+        ]))));
     }
 
     /**
@@ -250,11 +251,11 @@ class OpenAiGateway implements Gateway, StepTextGateway
             $provider->name(),
             fn () => $this->client($provider, $timeout)
                 ->attach('file', $audio->content(), $this->audioFilename($audio), array_filter(['Content-Type' => $audio->mimeType()]))
-                ->post('audio/transcriptions', array_merge($providerOptions, array_filter([
+                ->post('audio/transcriptions', MultipartData::flatten(array_merge($providerOptions, array_filter([
                     'model' => $model,
                     'language' => $usesLanguages ? null : $language,
                     'response_format' => $diarize ? 'diarized_json' : 'json',
-                ]))),
+                ])))),
         );
 
         $data = $response->json();

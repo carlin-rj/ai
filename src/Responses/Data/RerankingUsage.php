@@ -2,7 +2,7 @@
 
 namespace Laravel\Ai\Responses\Data;
 
-readonly class RerankingUsage extends Usage
+class RerankingUsage extends Usage
 {
     /**
      * @param  int  $inputTokens  Total tokens across the query and the documents.
@@ -10,7 +10,7 @@ readonly class RerankingUsage extends Usage
      */
     public function __construct(
         int $inputTokens = 0,
-        public ?float $searchUnits = null,
+        public readonly ?float $searchUnits = null,
     ) {
         parent::__construct($inputTokens);
     }

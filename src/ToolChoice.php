@@ -11,13 +11,17 @@ use InvalidArgumentException;
 #[Attribute(Attribute::TARGET_CLASS)]
 class ToolChoice
 {
-    public const string auto = 'auto';
+    /** @var string */
+    public const auto = 'auto';
 
-    public const string none = 'none';
+    /** @var string */
+    public const none = 'none';
 
-    public const string required = 'required';
+    /** @var string */
+    public const required = 'required';
 
-    public const string tool = 'tool';
+    /** @var string */
+    public const tool = 'tool';
 
     public function __construct(
         public readonly string $mode,

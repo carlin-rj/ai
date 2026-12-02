@@ -9,14 +9,25 @@ use Laravel\Ai\Responses\AgentResponse;
 use Laravel\Ai\Responses\StructuredAgentResponse;
 
 use function Laravel\Ai\agent;
-use function Laravel\Prompts\note;
-use function Laravel\Prompts\spin;
-use function Laravel\Prompts\textarea;
 
 #[Description('Chat with one of your agents')]
 #[Signature('agent:chat')]
 class ChatCommand extends Command
 {
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'agent:chat';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Chat with one of your agents';
+
     /**
      * Execute the console command.
      */
@@ -27,18 +38,26 @@ class ChatCommand extends Command
         );
 
         while (true) {
-            $prompt = textarea('Prompt...');
+            $prompt = function_exists('Laravel\\Prompts\\textarea')
+                ? \Laravel\Prompts\textarea('Prompt...')
+                : (string) $this->ask('Prompt...');
 
-            $response = spin(
-                fn (): AgentResponse => $agent->prompt($prompt),
-                message: 'Thinking...',
-            );
+            $response = function_exists('Laravel\\Prompts\\spin')
+                ? \Laravel\Prompts\spin(
+                    fn (): AgentResponse => $agent->prompt($prompt),
+                    message: 'Thinking...',
+                )
+                : $agent->prompt($prompt);
 
             if ($response instanceof StructuredAgentResponse) {
                 $response = json_encode($response->structured, JSON_PRETTY_PRINT);
             }
 
-            note($response.PHP_EOL);
+            if (function_exists('Laravel\\Prompts\\note')) {
+                \Laravel\Prompts\note($response.PHP_EOL);
+            } else {
+                $this->line($response.PHP_EOL);
+            }
         }
 
         return Command::SUCCESS;

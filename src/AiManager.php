@@ -4,6 +4,7 @@ namespace Laravel\Ai;
 
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\MultipleInstanceManager;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Providers\AudioProvider;
@@ -565,6 +566,26 @@ class AiManager extends MultipleInstanceManager
         $config['name'] = $name;
 
         return $config;
+    }
+
+    /**
+     * Resolve the given instance, supporting hyphenated driver names on Laravel 8-10.
+     *
+     * @param  string  $name
+     */
+    protected function resolve($name): mixed
+    {
+        $config = $this->getInstanceConfig($name);
+
+        if (! isset($this->customCreators[$config['driver']])) {
+            $driverMethod = 'create'.Str::studly($config['driver']).'Driver';
+
+            if (method_exists($this, $driverMethod)) {
+                return $this->{$driverMethod}($config);
+            }
+        }
+
+        return parent::resolve($name);
     }
 
     /**

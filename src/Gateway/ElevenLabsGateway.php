@@ -5,6 +5,7 @@ namespace Laravel\Ai\Gateway;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\TranscribableAudio;
 use Laravel\Ai\Contracts\Gateway\AudioGateway;
 use Laravel\Ai\Contracts\Gateway\TranscriptionGateway;
@@ -79,11 +80,11 @@ class ElevenLabsGateway implements AudioGateway, TranscriptionGateway
         $response = $this->withErrorHandling($provider->name(), fn () => $this->client($provider, $timeout)
             ->withQueryParameters($query)
             ->attach('file', $audio->content(), 'file', array_filter(['Content-Type' => $audio->mimeType()]))
-            ->post('speech-to-text', array_merge($body, array_filter([
+            ->post('speech-to-text', MultipartData::flatten(array_merge($body, array_filter([
                 'model_id' => $model,
                 'language_code' => $language,
                 'diarize' => $diarize ? 'true' : 'false',
-            ])))->throw());
+            ]))))->throw());
 
         $data = $response->json();
 

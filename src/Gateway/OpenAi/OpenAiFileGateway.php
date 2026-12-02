@@ -2,6 +2,7 @@
 
 namespace Laravel\Ai\Gateway\OpenAi;
 
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\StorableFile;
 use Laravel\Ai\Contracts\Gateway\FileGateway;
 use Laravel\Ai\Contracts\Providers\FileProvider;
@@ -52,10 +53,10 @@ class OpenAiFileGateway implements FileGateway
             $provider->name(),
             fn () => $this->client($provider)
                 ->attach('file', $content, $name, ['Content-Type' => $mime])
-                ->post('files', array_merge(
+                ->post('files', MultipartData::flatten(array_merge(
                     ['purpose' => $this->defaultPurpose()],
                     $providerOptions,
-                ))
+                )))
         );
 
         return (new StoredFileResponse($response->json('id')))->withRawResponse($response);

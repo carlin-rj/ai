@@ -23,8 +23,10 @@ trait ParsesTextResponses
 
     /**
      * The step types Gemini derives from our own request rather than the model's turn.
+     *
+     * @var array<int, string>
      */
-    private const REQUEST_STEP_TYPES = ['user_input', 'function_result'];
+    private static array $requestStepTypes = ['user_input', 'function_result'];
 
     /**
      * Validate the Gemini response data.
@@ -97,7 +99,7 @@ trait ParsesTextResponses
     {
         return array_values(array_filter(
             $steps,
-            fn (array $step): bool => ! in_array($step['type'] ?? '', self::REQUEST_STEP_TYPES, true),
+            fn (array $step): bool => ! in_array($step['type'] ?? '', self::$requestStepTypes, true),
         ));
     }
 

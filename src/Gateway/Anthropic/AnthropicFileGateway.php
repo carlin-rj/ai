@@ -3,6 +3,7 @@
 namespace Laravel\Ai\Gateway\Anthropic;
 
 use Illuminate\Http\Client\PendingRequest;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\StorableFile;
 use Laravel\Ai\Contracts\Gateway\FileGateway;
 use Laravel\Ai\Contracts\Providers\FileProvider;
@@ -54,7 +55,7 @@ class AnthropicFileGateway implements FileGateway
             $provider->name(),
             fn () => $this->client($provider)
                 ->attach('file', $content, $name, ['Content-Type' => $mime])
-                ->post('files', $providerOptions),
+                ->post('files', MultipartData::flatten($providerOptions)),
         );
 
         return (new StoredFileResponse($response->json('id')))->withRawResponse($response);

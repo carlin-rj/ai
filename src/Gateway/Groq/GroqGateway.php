@@ -3,6 +3,7 @@
 namespace Laravel\Ai\Gateway\Groq;
 
 use Illuminate\Contracts\Events\Dispatcher;
+use Laravel\Ai\Compat\Http\MultipartData;
 use Laravel\Ai\Contracts\Files\TranscribableAudio;
 use Laravel\Ai\Contracts\Gateway\StepTextGateway;
 use Laravel\Ai\Contracts\Gateway\TranscriptionGateway;
@@ -119,11 +120,11 @@ class GroqGateway implements StepTextGateway, TranscriptionGateway
             $provider->name(),
             fn () => $this->client($provider, $timeout)
                 ->attach('file', $audio->content(), $this->audioFilename($audio), array_filter(['Content-Type' => $audio->mimeType()]))
-                ->post('audio/transcriptions', array_merge($providerOptions, array_filter([
+                ->post('audio/transcriptions', MultipartData::flatten(array_merge($providerOptions, array_filter([
                     'model' => $model,
                     'language' => $language,
                     'response_format' => $providerOptions['response_format'] ?? 'verbose_json',
-                ]))),
+                ])))),
         );
 
         $data = $response->json();

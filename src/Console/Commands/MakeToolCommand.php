@@ -19,6 +19,13 @@ class MakeToolCommand extends GeneratorCommand
     protected $name = 'make:tool';
 
     /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Create a new agent tool';
+
+    /**
      * The type of class being generated.
      *
      * @var string
