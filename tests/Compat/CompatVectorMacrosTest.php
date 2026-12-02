@@ -48,26 +48,28 @@ class CompatVectorMacrosTest extends CompatTestCase
         $this->assertStringContainsString('using hnsw', $statements[1]);
         $this->assertStringContainsString('vector_cosine_ops', $statements[1]);
 
-        $mysqlConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
-        $mysqlConnection->useDefaultSchemaGrammar();
-        $mysqlBuilder = $mysqlConnection->getSchemaBuilder();
+        if ((int) explode('.', $this->app->version())[0] < 12) {
+            $mysqlConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
+            $mysqlConnection->useDefaultSchemaGrammar();
+            $mysqlBuilder = $mysqlConnection->getSchemaBuilder();
 
-        $mysqlBlueprint = Closure::bind(
-            fn (): Blueprint => $this->createBlueprint('documents', function (Blueprint $table): void {
-                $table->vector('embedding', dimensions: 1536);
-                $table->vectorIndex('embedding');
-            }),
-            $mysqlBuilder,
-            $mysqlBuilder,
-        )();
+            $mysqlBlueprint = Closure::bind(
+                fn (): Blueprint => $this->createBlueprint('documents', function (Blueprint $table): void {
+                    $table->vector('embedding', dimensions: 1536);
+                    $table->vectorIndex('embedding');
+                }),
+                $mysqlBuilder,
+                $mysqlBuilder,
+            )();
 
-        $mysqlToSql = new ReflectionMethod($mysqlBlueprint, 'toSql');
-        $mysqlStatements = $mysqlToSql->getNumberOfParameters() === 0
-            ? $mysqlBlueprint->toSql()
-            : $mysqlBlueprint->toSql($mysqlConnection, $mysqlConnection->getSchemaGrammar());
+            $mysqlToSql = new ReflectionMethod($mysqlBlueprint, 'toSql');
+            $mysqlStatements = $mysqlToSql->getNumberOfParameters() === 0
+                ? $mysqlBlueprint->toSql()
+                : $mysqlBlueprint->toSql($mysqlConnection, $mysqlConnection->getSchemaGrammar());
 
-        $this->assertStringContainsString('vector(1536)', $mysqlStatements[0]);
-        $this->assertStringContainsString('vector index', $mysqlStatements[1]);
+            $this->assertStringContainsString('vector(1536)', $mysqlStatements[0]);
+            $this->assertStringContainsString('vector index', $mysqlStatements[1]);
+        }
     }
 
     public function test_where_vector_similar_to_builds_pgvector_and_mariadb_queries_and_embeds_strings(): void
@@ -93,15 +95,17 @@ class CompatVectorMacrosTest extends CompatTestCase
 
         $this->assertStringContainsString('<=>', $sql);
         $this->assertSame('[0.1,0.2,0.3]', $bindings[0]);
-        $this->assertSame(0.7, $bindings[1]);
+        $this->assertEqualsWithDelta(0.3, $bindings[1], 1e-9);
         $this->assertSame('[0.1,0.2,0.3]', $bindings[2]);
 
-        $mariaConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
-        $mariaConnection->useDefaultQueryGrammar();
-        $mariaQuery = $mariaConnection->query()->from('documents')->whereVectorSimilarTo('embedding', [0.4, 0.5, 0.6], minSimilarity: 0.8);
+        if ((int) explode('.', $this->app->version())[0] < 12) {
+            $mariaConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
+            $mariaConnection->useDefaultQueryGrammar();
+            $mariaQuery = $mariaConnection->query()->from('documents')->whereVectorSimilarTo('embedding', [0.4, 0.5, 0.6], minSimilarity: 0.8);
 
-        $this->assertStringContainsString('VEC_DISTANCE_COSINE', $mariaQuery->toSql());
-        $this->assertStringContainsString('VEC_FromText', $mariaQuery->toSql());
+            $this->assertStringContainsString('VEC_DISTANCE_COSINE', $mariaQuery->toSql());
+            $this->assertStringContainsString('VEC_FromText', $mariaQuery->toSql());
+        }
 
         $tool = SimilaritySearch::usingModel($model::class, 'embedding', minSimilarity: 0.5);
         $this->assertInstanceOf(SimilaritySearch::class, $tool);

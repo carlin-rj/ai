@@ -166,17 +166,18 @@ class VectorMacros
 
             $vectorLiteral = '['.implode(',', array_map('floatval', $value)).']';
             $wrapped = $query->getGrammar()->wrap($column);
+            $maxDistance = 1 - $minSimilarity;
 
             if ($driver === 'mariadb') {
                 if ($minSimilarity > 0.0) {
-                    $query->whereRaw("(1 - VEC_DISTANCE_COSINE({$wrapped}, VEC_FromText(?))) >= ?", [$vectorLiteral, $minSimilarity]);
+                    $query->whereRaw("VEC_DISTANCE_COSINE({$wrapped}, VEC_FromText(?)) <= ?", [$vectorLiteral, $maxDistance]);
                 }
 
                 return $query->orderByRaw("VEC_DISTANCE_COSINE({$wrapped}, VEC_FromText(?))", [$vectorLiteral]);
             }
 
             if ($minSimilarity > 0.0) {
-                $query->whereRaw("(1 - ({$wrapped} <=> ?::vector)) >= ?", [$vectorLiteral, $minSimilarity]);
+                $query->whereRaw("{$wrapped} <=> ?::vector <= ?", [$vectorLiteral, $maxDistance]);
             }
 
             return $query->orderByRaw("{$wrapped} <=> ?::vector", [$vectorLiteral]);
