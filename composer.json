@@ -1,15 +1,19 @@
 {
-    "name": "laravel/ai",
-    "description": "The official AI SDK for Laravel.",
+    "name": "carlin/laravel-ai",
+    "description": "Laravel AI SDK with PHP 8.1+ and Laravel 8-13 compatibility (drop-in fork of laravel/ai).",
     "license": "MIT",
     "keywords": [
         "laravel",
-        "ai"
+        "ai",
+        "laravel-8",
+        "laravel-9",
+        "laravel-10",
+        "laravel-11"
     ],
-    "homepage": "https://github.com/laravel/ai",
+    "homepage": "https://github.com/carlin-rj/ai",
     "support": {
-        "issues": "https://github.com/laravel/ai/issues",
-        "source": "https://github.com/laravel/ai"
+        "issues": "https://github.com/carlin-rj/ai/issues",
+        "source": "https://github.com/carlin-rj/ai"
     },
     "require": {
         "php": "^8.1",
@@ -38,13 +42,16 @@
         "phpstan/phpstan": "^2.1",
         "rector/rector": "^2.5"
     },
+    "replace": {
+        "laravel/ai": "self.version"
+    },
     "conflict": {
         "aws/aws-sdk-php": "<3.369.1",
         "laravel/mcp": "<1.0"
     },
     "suggest": {
         "aws/aws-sdk-php": "Required to use the Bedrock provider.",
-        "laravel/mcp": "Required to use MCP client tools or MCP server tools with Laravel AI agents.",
+        "carlin/laravel-mcp": "Required to use MCP client tools or MCP server tools with Laravel AI agents on Laravel 8-13 (replaces laravel/mcp).",
         "laravel/prompts": "Recommended on Laravel 10.25+ for interactive Artisan prompts."
     },
     "minimum-stability": "dev",
@@ -104,7 +111,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "1.x-dev"
+            "dev-compat/laravel-8-11": "1.x-dev"
         },
         "laravel": {
             "providers": [

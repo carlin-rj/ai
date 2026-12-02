@@ -1,6 +1,6 @@
-# Laravel AI SDK — Laravel 8–11 兼容分支指南（含 MCP 全家桶）
+# Laravel AI SDK — Laravel 8–13 兼容分支指南（`carlin/laravel-ai` + `carlin/laravel-mcp`）
 
-本分支（`compat/laravel-8-11`）基于官方 [`laravel/ai`](https://github.com/laravel/ai) 改造，在**保持 `Laravel\Ai\*` 命名空间与官方 API 完全一致**的前提下，将运行环境兼容范围扩展到 **PHP 8.1+ 与 Laravel 8.77–13.x**，并配套提供完整兼容分支 [`carlin-rj/mcp`](https://github.com/carlin-rj/mcp/tree/compat/laravel-8-11)（`compat/laravel-8-11`）；未来项目升级到 Laravel 12/13 时可零代码改造一键切回官方包。
+本仓库（[`carlin/laravel-ai`](https://github.com/carlin-rj/ai)）基于官方 [`laravel/ai`](https://github.com/laravel/ai) 改造，在**保持 `Laravel\Ai\*` 命名空间与官方 API 完全一致**且声明 `"replace": { "laravel/ai": "self.version" }` 的前提下，将运行环境兼容范围扩展到 **PHP 8.1+ 与 Laravel 8.77–13.x**，并配套提供完整兼容包 [`carlin/laravel-mcp`](https://github.com/carlin-rj/mcp)；未来项目升级到 Laravel 12/13 时可零代码改造一键切回官方包。
 
 ---
 
@@ -16,46 +16,26 @@
 
 ---
 
-## 二、团队项目安装方式
+## 二、安装方式（Packagist）
 
-### 1. 标准安装（含 MCP 全家桶：`carlin-rj/ai` + `carlin-rj/mcp`）
+### 1. 标准安装（含 MCP 全家桶：`carlin/laravel-ai` + `carlin/laravel-mcp`）
 
-在业务项目的 `composer.json` 中同时配置两个 fork 仓库（如果不使用 MCP，只配置 `carlin-rj/ai` 即可）：
-
-```json
-{
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/carlin-rj/ai.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/carlin-rj/mcp.git"
-        }
-    ],
-    "require": {
-        "laravel/ai": "dev-compat/laravel-8-11",
-        "laravel/mcp": "dev-compat/laravel-8-11"
-    }
-}
-```
-
-然后执行：
+如果不使用 MCP，只安装 `carlin/laravel-ai` 即可：
 
 ```bash
-composer require laravel/ai:dev-compat/laravel-8-11 laravel/mcp:dev-compat/laravel-8-11
+composer require carlin/laravel-ai carlin/laravel-mcp
 php artisan vendor:publish --provider="Laravel\Ai\AiServiceProvider"
 php artisan migrate
 ```
 
-> 建议：团队打稳定版本 tag（如 `v1.4.3-compat.1` / `v1.3.0-compat.1`）后，可将版本约束固定为精确 tag，避免意外拉取分支最新提交。
+> 提示：若在 Composer 2.9+ 环境安装 EOL 的 Laravel 8–10 项目遇到安全通告拦截，可在业务项目 `composer.json` 中按需配置 `"config": { "audit": { "block-insecure": false } }` 或针对对应 advisory ID 放行。
 
 ### 2. 未来升级到 Laravel 12/13 时切回官方
 
-业务代码无需任何修改：删掉 `repositories` 中的两个 fork 配置，执行：
+业务代码无需任何修改：移除兼容包并安装官方包即可：
 
 ```bash
+composer remove carlin/laravel-ai carlin/laravel-mcp
 composer require laravel/ai:^1.4 laravel/mcp:^1.3
 ```
 
@@ -79,8 +59,8 @@ composer require laravel/ai:^1.4 laravel/mcp:^1.3
 4. **Config 与 CLI 命令行兼容性**
    - `config/ai.php` Embedding 缓存 store 默认回退 `env('CACHE_STORE', env('CACHE_DRIVER', 'file'))`，避免 L8–L10 无 `cache` 表导致报错。
    - `laravel/prompts` 移至 `suggest`，L8/L9 缺少时 `make:agent` 与 `agent:chat` 自动回退为 Symfony Console 原生交互。
-5. **MCP 全家桶（`carlin-rj/mcp`）**
-   - 配套 [`carlin-rj/mcp`](https://github.com/carlin-rj/mcp/tree/compat/laravel-8-11) 分支适配了 PHP 8.1+（修复 `CallTool` / `ResolvesPrompts` 的 `fn (): never => throw` 与 `AuthServerDiscovery` 的 `FILTER_FLAG_GLOBAL_RANGE`）、Laravel 8 Symfony 5 命令定义、`InteractsWithData`、`Uri` Polyfill 与相同守卫规则的 `JsonSchema` 自动加载，可与 `carlin-rj/ai` 无缝共存。
+5. **MCP 全家桶（`carlin/laravel-mcp`）**
+   - 配套 [`carlin/laravel-mcp`](https://github.com/carlin-rj/mcp/tree/compat/laravel-8-11) 适配了 PHP 8.1+（修复 `CallTool` / `ResolvesPrompts` 的 `fn (): never => throw` 与 `AuthServerDiscovery` 的 `FILTER_FLAG_GLOBAL_RANGE`）、Laravel 8 Symfony 5 命令定义、`InteractsWithData`、`Uri` Polyfill 与相同守卫规则的 `JsonSchema` 自动加载，可与 `carlin/laravel-ai` 无缝共存。
 
 ---
 

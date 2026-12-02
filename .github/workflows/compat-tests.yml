@@ -62,7 +62,7 @@ jobs:
             "name": "compat-matrix/laravel-${{ matrix.laravel }}",
             "require": {
               "php": "^${{ matrix.php }}",
-              "laravel/ai": "@dev"
+              "carlin/laravel-ai": "@dev"
             },
             "require-dev": {
               "orchestra/testbench": "${{ matrix.testbench }}",
