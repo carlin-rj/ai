@@ -152,6 +152,10 @@ class CompatJsonSchemaTest extends CompatTestCase
 
     public function test_json_schema_validation_rules_work_with_laravel_validator(): void
     {
+        if (! method_exists(JsonSchema::class, 'rules') && ! method_exists(JsonSchemaTypeFactory::class, 'rules')) {
+            $this->markTestSkipped('Installed illuminate/json-schema package does not include rules().');
+        }
+
         $factory = new JsonSchemaTypeFactory;
 
         $schema = [
