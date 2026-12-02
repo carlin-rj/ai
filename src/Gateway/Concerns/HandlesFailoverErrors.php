@@ -26,18 +26,30 @@ trait HandlesFailoverErrors
     protected function withErrorHandling(string $providerName, Closure $callback): mixed
     {
         try {
+            $lastException = null;
+
             return retry(
                 2,
-                function () use ($callback) {
-                    $result = $callback();
+                function () use ($callback, &$lastException) {
+                    try {
+                        $result = $callback();
 
-                    if ($result instanceof Response && $result->failed()) {
-                        $result->throw();
+                        if ($result instanceof Response && $result->failed()) {
+                            $result->throw();
+                        }
+
+                        return $result;
+                    } catch (Throwable $e) {
+                        $lastException = $e;
+
+                        throw $e;
                     }
-
-                    return $result;
                 },
-                fn (int $attempt, Throwable $exception): int => $this->retryAfterSeconds($exception) * 1000,
+                function (int $attempt, ?Throwable $exception = null) use (&$lastException): int {
+                    $exception ??= $lastException;
+
+                    return $exception !== null ? ($this->retryAfterSeconds($exception) ?? 0) * 1000 : 0;
+                },
                 fn (Throwable $exception): bool => $this->retryAfterSeconds($exception) !== null,
             );
         } catch (ConnectionException $connectionException) {

@@ -3,10 +3,8 @@
 namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Translation\PotentiallyTranslatedString;
 
-class MatchesEnum implements ValidationRule
+class MatchesEnum extends CompatValidationRule
 {
     /**
      * Create a new rule instance.

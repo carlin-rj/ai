@@ -7,6 +7,7 @@ use Illuminate\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\JsonSchema\Types\AnyOfType;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Validator;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
 use Laravel\Ai\Contracts\Tool;
@@ -147,5 +148,48 @@ class CompatJsonSchemaTest extends CompatTestCase
         );
 
         $this->assertInstanceOf(HasStructuredOutput::class, $adHoc);
+    }
+
+    public function test_json_schema_validation_rules_work_with_laravel_validator(): void
+    {
+        $factory = new JsonSchemaTypeFactory;
+
+        $schema = [
+            'status' => $factory->string()->enum(['open', 'closed'])->required(),
+            'items' => $factory->array()->items($factory->object([
+                'id' => $factory->integer()->required(),
+            ]))->unique()->required(),
+            'title' => $factory->string()->min(1)->required(),
+        ];
+
+        $rules = JsonSchema::rules($factory->object($schema));
+
+        $passing = Validator::make([
+            'status' => 'open',
+            'items' => [['id' => 1], ['id' => 2]],
+            'title' => 'Hello',
+        ], $rules);
+
+        $this->assertTrue($passing->passes(), json_encode($passing->errors()->all()) ?: '');
+
+        $failing = Validator::make([
+            'status' => 'invalid',
+            'items' => [['id' => 1], ['id' => 1]],
+            'title' => '',
+        ], $rules);
+
+        $this->assertTrue($failing->fails());
+        $this->assertTrue($failing->errors()->has('status'));
+        $this->assertTrue($failing->errors()->has('items'));
+        $this->assertTrue($failing->errors()->has('title'));
+
+        if (class_exists(AnyOfType::class)) {
+            $anyOfRules = JsonSchema::rules($factory->object([
+                'choice' => JsonSchema::anyOf([$factory->string()->min(1), $factory->integer()])->required(),
+            ]));
+
+            $this->assertTrue(Validator::make(['choice' => 42], $anyOfRules)->passes());
+            $this->assertTrue(Validator::make(['choice' => false], $anyOfRules)->fails());
+        }
     }
 }

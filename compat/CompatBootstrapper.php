@@ -3,20 +3,31 @@
 namespace Laravel\Ai\Compat;
 
 use DateTimeInterface;
+use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Enumerable;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use JsonSerializable;
 use Laravel\Ai\Compat\Database\VectorMacros;
 use Psr\Http\Message\ResponseInterface;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidInterface;
 use Symfony\Component\Uid\Ulid;
+use Traversable;
+use UnitEnum;
+use WeakMap;
 
 class CompatBootstrapper
 {
     protected static bool $booted = false;
+
+    protected static int $uuid7LastMs = -1;
+
+    protected static int $uuid7Sequence = 0;
 
     /**
      * Register Laravel 8-11 compatibility macros and adapters.
@@ -42,47 +53,7 @@ class CompatBootstrapper
     protected static function registerStrMacros(): void
     {
         if (! method_exists(Str::class, 'uuid7') && ! Str::hasMacro('uuid7')) {
-            Str::macro('uuid7', static function (?DateTimeInterface $time = null): UuidInterface {
-                static $lastMs = -1;
-                static $sequence = 0;
-
-                $ms = $time instanceof DateTimeInterface
-                    ? ((int) $time->format('U') * 1000) + (int) $time->format('v')
-                    : (int) (microtime(true) * 1000);
-
-                if ($time === null) {
-                    if ($ms <= $lastMs) {
-                        $ms = $lastMs;
-                        $sequence = ($sequence + 1) & 0x0FFF;
-
-                        if ($sequence === 0) {
-                            $ms++;
-                        }
-                    } else {
-                        $sequence = random_int(0, 0x03FF);
-                    }
-
-                    $lastMs = $ms;
-                } else {
-                    $sequence = random_int(0, 0x0FFF);
-                }
-
-                $timestampBytes = substr(pack('J', $ms), 2, 6);
-                $randA = pack('n', 0x7000 | $sequence);
-                $randB = random_bytes(8);
-                $randB[0] = chr((ord($randB[0]) & 0x3F) | 0x80);
-
-                $hex = bin2hex($timestampBytes.$randA.$randB);
-
-                return Uuid::fromString(sprintf(
-                    '%s-%s-%s-%s-%s',
-                    substr($hex, 0, 8),
-                    substr($hex, 8, 4),
-                    substr($hex, 12, 4),
-                    substr($hex, 16, 4),
-                    substr($hex, 20, 12),
-                ));
-            });
+            Str::macro('uuid7', static fn (?DateTimeInterface $time = null): UuidInterface => CompatBootstrapper::generateUuid7($time));
         }
 
         if (! method_exists(Str::class, 'ulid') && ! Str::hasMacro('ulid')) {
@@ -131,6 +102,13 @@ class CompatBootstrapper
                 return (string) $this;
             });
         }
+
+        if (! method_exists(Stringable::class, 'toString') && ! Stringable::hasMacro('toString')) {
+            Stringable::macro('toString', function (): string {
+                /** @var Stringable $this */
+                return (string) $this;
+            });
+        }
     }
 
     /**
@@ -169,6 +147,60 @@ class CompatBootstrapper
                 }
 
                 return array_combine($keys, $items);
+            });
+        }
+
+        if (! method_exists(Arr::class, 'mapWithKeys') && ! Arr::hasMacro('mapWithKeys')) {
+            Arr::macro('mapWithKeys', static function (array $array, callable $callback): array {
+                $result = [];
+
+                foreach ($array as $key => $value) {
+                    foreach ($callback($value, $key) as $mapKey => $mapValue) {
+                        $result[$mapKey] = $mapValue;
+                    }
+                }
+
+                return $result;
+            });
+        }
+
+        if (! method_exists(Arr::class, 'some') && ! Arr::hasMacro('some')) {
+            Arr::macro('some', static function (array $array, callable $callback): bool {
+                foreach ($array as $key => $value) {
+                    if ($callback($value, $key)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        }
+
+        if (! method_exists(Arr::class, 'every') && ! Arr::hasMacro('every')) {
+            Arr::macro('every', static function (array $array, callable $callback): bool {
+                foreach ($array as $key => $value) {
+                    if (! $callback($value, $key)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+        }
+
+        if (! method_exists(Arr::class, 'from') && ! Arr::hasMacro('from')) {
+            Arr::macro('from', static function (mixed $items): array {
+                return match (true) {
+                    is_array($items) => $items,
+                    $items instanceof Enumerable => $items->all(),
+                    $items instanceof Arrayable => $items->toArray(),
+                    $items instanceof Traversable => iterator_to_array($items),
+                    $items instanceof Jsonable => json_decode($items->toJson(), true),
+                    $items instanceof JsonSerializable => (array) $items->jsonSerialize(),
+                    $items instanceof UnitEnum => [$items],
+                    $items instanceof WeakMap => iterator_to_array($items),
+                    default => (array) $items,
+                };
             });
         }
     }
@@ -210,5 +242,56 @@ class CompatBootstrapper
                 return $this->withOptions(['allow_redirects' => ['max' => $max]]);
             });
         }
+
+        if (! method_exists(PendingRequest::class, 'connectTimeout') && ! PendingRequest::hasMacro('connectTimeout')) {
+            PendingRequest::macro('connectTimeout', function (int $seconds): PendingRequest {
+                /** @var PendingRequest $this */
+                return $this->withOptions(['connect_timeout' => $seconds]);
+            });
+        }
+    }
+
+    /**
+     * Generate a strictly monotonic UUIDv7 with class-scoped monotonic state.
+     */
+    public static function generateUuid7(?DateTimeInterface $time = null): UuidInterface
+    {
+        $ms = $time instanceof DateTimeInterface
+            ? ((int) $time->format('U') * 1000) + (int) $time->format('v')
+            : (int) (microtime(true) * 1000);
+
+        if ($time === null) {
+            if ($ms <= static::$uuid7LastMs) {
+                $ms = static::$uuid7LastMs;
+                static::$uuid7Sequence = (static::$uuid7Sequence + 1) & 0x0FFF;
+
+                if (static::$uuid7Sequence === 0) {
+                    $ms++;
+                }
+            } else {
+                static::$uuid7Sequence = random_int(0, 0x03FF);
+            }
+
+            static::$uuid7LastMs = $ms;
+            $sequence = static::$uuid7Sequence;
+        } else {
+            $sequence = random_int(0, 0x0FFF);
+        }
+
+        $timestampBytes = substr(pack('J', $ms), 2, 6);
+        $randA = pack('n', 0x7000 | $sequence);
+        $randB = random_bytes(8);
+        $randB[0] = chr((ord($randB[0]) & 0x3F) | 0x80);
+
+        $hex = bin2hex($timestampBytes.$randA.$randB);
+
+        return Uuid::fromString(sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12),
+        ));
     }
 }

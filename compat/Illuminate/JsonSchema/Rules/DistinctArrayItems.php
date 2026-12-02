@@ -3,10 +3,8 @@
 namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Translation\PotentiallyTranslatedString;
 
-class DistinctArrayItems implements ValidationRule
+class DistinctArrayItems extends CompatValidationRule
 {
     /**
      * Run the validation rule.

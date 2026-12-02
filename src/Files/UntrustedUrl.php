@@ -158,12 +158,47 @@ class UntrustedUrl
      */
     protected static function isBlocked(string $address): bool
     {
-        // The global range check accepts NAT64 addresses, so the IPv4 address they carry is checked instead.
-        if (IpUtils::checkIp($address, '64:ff9b::/96')) {
+        // The global range check accepts NAT64 and IPv4-mapped IPv6 addresses, so the IPv4 address they carry is checked instead.
+        if (IpUtils::checkIp($address, '64:ff9b::/96') || IpUtils::checkIp($address, '::ffff:0:0/96')) {
             $address = inet_ntop(substr(inet_pton($address), 12));
         }
 
-        return IpUtils::checkIp($address, '64:ff9b:1::/48')
-            || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false;
+        if (defined('FILTER_FLAG_GLOBAL_RANGE')) {
+            return IpUtils::checkIp($address, '64:ff9b:1::/48')
+                || filter_var($address, FILTER_VALIDATE_IP, constant('FILTER_FLAG_GLOBAL_RANGE')) === false;
+        }
+
+        if (IpUtils::checkIp($address, '64:ff9b:1::/48')
+            || filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return true;
+        }
+
+        foreach ([
+            '0.0.0.0/8',
+            '100.64.0.0/10',
+            '192.0.0.0/24',
+            '192.0.2.0/24',
+            '192.88.99.0/24',
+            '198.18.0.0/15',
+            '198.51.100.0/24',
+            '203.0.113.0/24',
+            '224.0.0.0/4',
+            '::/128',
+            '::1/128',
+            '64:ff9b::/96',
+            '100::/64',
+            '2001::/23',
+            '2001:db8::/32',
+            'fc00::/7',
+            'fe80::/10',
+            'fec0::/10',
+            'ff00::/8',
+        ] as $cidr) {
+            if (IpUtils::checkIp($address, $cidr)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

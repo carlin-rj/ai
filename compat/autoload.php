@@ -70,11 +70,24 @@ spl_autoload_register(function (string $class): void {
         return;
     }
 
-    if ($class === 'Illuminate\\Foundation\\Queue\\Queueable') {
-        if (! trait_exists('Illuminate\\Foundation\\Queue\\Queueable', false)
-            && trait_exists('Illuminate\\Bus\\Queueable')) {
-            class_alias('Illuminate\\Bus\\Queueable', 'Illuminate\\Foundation\\Queue\\Queueable');
+    if ($class === 'Illuminate\\Broadcasting\\AnonymousEvent') {
+        $file = $baseDir.'/Broadcasting/AnonymousEvent.php';
+
+        if (is_file($file)) {
+            require $file;
         }
+
+        return;
+    }
+
+    if ($class === 'Illuminate\\Foundation\\Queue\\Queueable') {
+        $file = $baseDir.'/Foundation/Queue/Queueable.php';
+
+        if (is_file($file)) {
+            require $file;
+        }
+
+        return;
     }
 }, true, false);
 
@@ -127,6 +140,71 @@ if (! function_exists('json_validate')) {
         json_decode($json, null, $depth, $flags);
 
         return json_last_error() === JSON_ERROR_NONE;
+    }
+}
+
+if (! function_exists('once')) {
+    /**
+     * Polyfill for Laravel 11's once() helper on Laravel 8-10.
+     *
+     * @template TReturnType
+     *
+     * @param  callable(): TReturnType  $callback
+     * @return TReturnType
+     */
+    function once(callable $callback)
+    {
+        static $values = null;
+        static $globalScope = null;
+
+        $values ??= new WeakMap();
+        $globalScope ??= new stdClass();
+
+        $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 2);
+        $file = $trace[0]['file'] ?? '';
+
+        if (str_contains($file, "eval()'d code")) {
+            return $callback();
+        }
+
+        $normalize = static function (mixed $value) use (&$normalize): mixed {
+            if (is_object($value)) {
+                return ['__obj__' => spl_object_id($value)];
+            }
+
+            if (is_array($value)) {
+                return array_map($normalize, $value);
+            }
+
+            return $value;
+        };
+
+        $uses = $callback instanceof Closure
+            ? array_map($normalize, (new ReflectionFunction($callback))->getStaticVariables())
+            : [];
+
+        $hash = md5(sprintf(
+            '%s@%s%s:%s (%s)',
+            $file,
+            isset($trace[1]['class']) ? ($trace[1]['class'].'@') : '',
+            $trace[1]['function'] ?? '{main}',
+            $trace[0]['line'] ?? 0,
+            serialize($uses),
+        ));
+
+        $object = $trace[1]['object'] ?? $globalScope;
+
+        $bucket = $values[$object] ?? [];
+
+        if (array_key_exists($hash, $bucket)) {
+            return $bucket[$hash];
+        }
+
+        $result = $callback();
+        $bucket[$hash] = $result;
+        $values[$object] = $bucket;
+
+        return $result;
     }
 }
 

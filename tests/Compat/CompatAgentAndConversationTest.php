@@ -127,6 +127,38 @@ class CompatAgentAndConversationTest extends CompatTestCase
 
         $paginated = $store->paginateConversationMessages($conversationId, perPage: 1);
         $this->assertCount(1, $paginated->items());
+
+        config(['ai.conversations.generate_title' => false, 'ai.providers.openai.key' => 'test-key']);
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'id' => 'resp_rem_1',
+                'status' => 'completed',
+                'model' => 'gpt-5.4',
+                'output' => [[
+                    'type' => 'message',
+                    'status' => 'completed',
+                    'content' => [['type' => 'output_text', 'text' => 'Remembered reply']],
+                ]],
+                'usage' => ['input_tokens' => 4, 'output_tokens' => 3],
+            ]),
+        ]);
+
+        $remembers = new class implements \Laravel\Ai\Contracts\Agent, \Laravel\Ai\Contracts\Conversational
+        {
+            use \Laravel\Ai\Concerns\RemembersConversations;
+            use \Laravel\Ai\Promptable;
+
+            public function instructions(): string
+            {
+                return 'Helpful assistant.';
+            }
+        };
+
+        $reply = $remembers->forUser((object) ['id' => 99])
+            ->prompt('This is a long conversation prompt that should cleanly truncate on word boundaries');
+        $this->assertSame('Remembered reply', $reply->text);
+        $created = Conversation::query()->findOrFail($reply->conversationId);
+        $this->assertStringEndsWith('...', $created->title);
     }
 
     public function test_str_and_arr_compat_macros(): void
@@ -134,6 +166,13 @@ class CompatAgentAndConversationTest extends CompatTestCase
         $uuid7 = Str::uuid7();
         $this->assertInstanceOf(UuidInterface::class, $uuid7);
         $this->assertSame(7, $uuid7->getFields()->getVersion());
+
+        $prev = (string) $uuid7;
+        for ($i = 0; $i < 200; $i++) {
+            $next = (string) Str::uuid7();
+            $this->assertGreaterThan($prev, $next);
+            $prev = $next;
+        }
 
         $ulid = (string) Str::ulid();
         $this->assertSame(26, strlen($ulid));

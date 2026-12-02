@@ -3,10 +3,8 @@
 namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Translation\PotentiallyTranslatedString;
 
-class RejectEmptyString implements ValidationRule
+class RejectEmptyString extends CompatImplicitValidationRule
 {
     /**
      * Indicates whether the rule should be implicit.

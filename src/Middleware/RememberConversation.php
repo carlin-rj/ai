@@ -215,7 +215,7 @@ class RememberConversation
     protected function generateTitle(AgentPrompt $prompt): string
     {
         if (! (bool) config('ai.conversations.generate_title', true)) {
-            return Str::limit($prompt->prompt, 50, preserveWords: true);
+            return $this->limitPreservingWords($prompt->prompt, 50);
         }
 
         $agent = resolve(ConversationTitleAgent::class);
@@ -231,9 +231,28 @@ class RememberConversation
                 provider: $this->provider->name(),
             ));
         } catch (Throwable) {
-            return Str::limit($prompt->prompt, 100, preserveWords: true);
+            return $this->limitPreservingWords($prompt->prompt, 100);
         }
 
         return Str::limit($response->text, 100);
+    }
+
+    /**
+     * Truncate text at a word boundary even on Laravel 8-10 without Str::limit(..., preserveWords: true).
+     */
+    protected function limitPreservingWords(string $value, int $limit, string $end = '...'): string
+    {
+        if (mb_strwidth($value, 'UTF-8') <= $limit) {
+            return $value;
+        }
+
+        $value = trim((string) preg_replace('/[\n\r]+/', ' ', strip_tags($value)));
+        $trimmed = rtrim(mb_strimwidth($value, 0, $limit, '', 'UTF-8'));
+
+        if (mb_substr($value, $limit, 1, 'UTF-8') === ' ') {
+            return $trimmed.$end;
+        }
+
+        return preg_replace('/(.*)\s.*/', '$1', $trimmed).$end;
     }
 }

@@ -3,11 +3,10 @@
 namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Translation\PotentiallyTranslatedString;
 
-class MatchesAnyOf implements ValidationRule
+class MatchesAnyOf extends CompatValidationRule
 {
     /**
      * Create a new rule instance.

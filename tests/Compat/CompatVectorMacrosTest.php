@@ -4,9 +4,11 @@ namespace Tests\Compat;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Ai\Compat\Database\VectorMacros;
 use Laravel\Ai\Embeddings;
@@ -30,6 +32,7 @@ class CompatVectorMacrosTest extends CompatTestCase
         $blueprint = Closure::bind(
             fn (): Blueprint => $this->createBlueprint('documents', function (Blueprint $table): void {
                 $table->vector('embedding', dimensions: 1536);
+                $table->vectorIndex('embedding');
             }),
             $builder,
             $builder,
@@ -42,9 +45,32 @@ class CompatVectorMacrosTest extends CompatTestCase
 
         $this->assertNotEmpty($statements);
         $this->assertStringContainsString('vector(1536)', $statements[0]);
+        $this->assertStringContainsString('using hnsw', $statements[1]);
+        $this->assertStringContainsString('vector_cosine_ops', $statements[1]);
+
+        $mysqlConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
+        $mysqlConnection->useDefaultSchemaGrammar();
+        $mysqlBuilder = $mysqlConnection->getSchemaBuilder();
+
+        $mysqlBlueprint = Closure::bind(
+            fn (): Blueprint => $this->createBlueprint('documents', function (Blueprint $table): void {
+                $table->vector('embedding', dimensions: 1536);
+                $table->vectorIndex('embedding');
+            }),
+            $mysqlBuilder,
+            $mysqlBuilder,
+        )();
+
+        $mysqlToSql = new ReflectionMethod($mysqlBlueprint, 'toSql');
+        $mysqlStatements = $mysqlToSql->getNumberOfParameters() === 0
+            ? $mysqlBlueprint->toSql()
+            : $mysqlBlueprint->toSql($mysqlConnection, $mysqlConnection->getSchemaGrammar());
+
+        $this->assertStringContainsString('vector(1536)', $mysqlStatements[0]);
+        $this->assertStringContainsString('vector index', $mysqlStatements[1]);
     }
 
-    public function test_where_vector_similar_to_builds_pgvector_query_and_embeds_strings(): void
+    public function test_where_vector_similar_to_builds_pgvector_and_mariadb_queries_and_embeds_strings(): void
     {
         Embeddings::fake([[[0.1, 0.2, 0.3]]]);
 
@@ -70,8 +96,56 @@ class CompatVectorMacrosTest extends CompatTestCase
         $this->assertSame(0.7, $bindings[1]);
         $this->assertSame('[0.1,0.2,0.3]', $bindings[2]);
 
+        $mariaConnection = new MySqlConnection($pdo, 'forge', '', ['driver' => 'mariadb']);
+        $mariaConnection->useDefaultQueryGrammar();
+        $mariaQuery = $mariaConnection->query()->from('documents')->whereVectorSimilarTo('embedding', [0.4, 0.5, 0.6], minSimilarity: 0.8);
+
+        $this->assertStringContainsString('VEC_DISTANCE_COSINE', $mariaQuery->toSql());
+        $this->assertStringContainsString('VEC_FromText', $mariaQuery->toSql());
+
         $tool = SimilaritySearch::usingModel($model::class, 'embedding', minSimilarity: 0.5);
         $this->assertInstanceOf(SimilaritySearch::class, $tool);
+    }
+
+    public function test_schema_ensure_vector_extension_exists_works_natively_across_versions(): void
+    {
+        if ((int) explode('.', $this->app->version())[0] >= 12) {
+            $this->markTestSkipped('Native Laravel 12+ handles vector extension natively.');
+        }
+
+        $executed = [];
+        $pdo = new class($executed) extends \PDO
+        {
+            public function __construct(public array &$executed) {}
+
+            public function prepare($statement, $options = []): \PDOStatement|false
+            {
+                $this->executed[] = $statement;
+
+                return new class extends \PDOStatement
+                {
+                    public function execute($params = null): bool
+                    {
+                        return true;
+                    }
+                };
+            }
+        };
+
+        config(['database.connections.compat_pgsql_test' => [
+            'driver' => 'pgsql',
+            'host' => '127.0.0.1',
+            'database' => 'forge',
+            'username' => 'forge',
+            'password' => '',
+        ]]);
+
+        $connection = DB::connection('compat_pgsql_test');
+        $connection->setPdo($pdo);
+
+        Schema::connection('compat_pgsql_test')->ensureVectorExtensionExists();
+
+        $this->assertContains('CREATE EXTENSION IF NOT EXISTS vector', $executed);
     }
 
     public function test_non_pgsql_connection_throws_clear_exception_for_vector_extension(): void

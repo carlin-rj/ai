@@ -26,7 +26,10 @@ abstract class StreamEvent implements \Stringable
     public function broadcast(Channel|array $channels, bool $now = false): void
     {
         try {
-            if (class_exists(AnonymousEvent::class)) {
+            $broadcastRoot = Broadcast::getFacadeRoot();
+
+            if (class_exists(AnonymousEvent::class)
+                && (method_exists($broadcastRoot, 'on') || is_a($broadcastRoot, 'Mockery\\MockInterface'))) {
                 Broadcast::on($channels)
                     ->as($this->broadcastAs())
                     ->with($this->toArray())

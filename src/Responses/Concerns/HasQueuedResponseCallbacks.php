@@ -3,6 +3,7 @@
 namespace Laravel\Ai\Responses\Concerns;
 
 use Closure;
+use Illuminate\Foundation\Bus\PendingDispatch;
 
 trait HasQueuedResponseCallbacks
 {
@@ -11,7 +12,7 @@ trait HasQueuedResponseCallbacks
      */
     public function then(Closure $callback): self
     {
-        $this->dispatchable->getJob()->then($callback);
+        $this->resolveQueuedJob()->then($callback);
 
         return $this;
     }
@@ -21,8 +22,24 @@ trait HasQueuedResponseCallbacks
      */
     public function catch(Closure $callback): self
     {
-        $this->dispatchable->getJob()->catch($callback);
+        $this->resolveQueuedJob()->catch($callback);
 
         return $this;
+    }
+
+    /**
+     * Resolve the underlying job instance across Laravel 8-13 PendingDispatch implementations.
+     */
+    protected function resolveQueuedJob(): mixed
+    {
+        if (method_exists($this->dispatchable, 'getJob')) {
+            return $this->dispatchable->getJob();
+        }
+
+        if ($this->dispatchable instanceof PendingDispatch) {
+            return Closure::bind(fn (): mixed => $this->job, $this->dispatchable, PendingDispatch::class)();
+        }
+
+        return $this->dispatchable;
     }
 }

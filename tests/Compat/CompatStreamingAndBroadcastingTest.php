@@ -76,7 +76,7 @@ class CompatStreamingAndBroadcastingTest extends CompatTestCase
         $this->assertStringContainsString('TEXT_MESSAGE_CONTENT', $aguiBody);
     }
 
-    public function test_stream_event_broadcast_falls_back_cleanly_across_laravel_versions(): void
+    public function test_stream_event_broadcast_dispatches_anonymous_event_across_all_versions(): void
     {
         Event::fake();
 
@@ -86,19 +86,23 @@ class CompatStreamingAndBroadcastingTest extends CompatTestCase
         $event->broadcast($channel);
         $event->broadcastNow($channel);
 
-        if (class_exists(AnonymousEvent::class)) {
-            Event::assertDispatched(AnonymousEvent::class);
-        } else {
-            Event::assertDispatched(StreamEventBroadcast::class, function (StreamEventBroadcast $dispatched): bool {
-                return $dispatched->broadcastAs() === 'text_delta'
-                    && ($dispatched->broadcastWith()['delta'] ?? null) === 'Hi';
-            });
+        Event::assertDispatched(AnonymousEvent::class, function (AnonymousEvent $dispatched): bool {
+            return $dispatched->broadcastAs() === 'text_delta'
+                && ($dispatched->broadcastWith()['delta'] ?? null) === 'Hi'
+                && ! $dispatched->shouldBroadcastNow();
+        });
 
-            Event::assertDispatched(StreamEventBroadcastNow::class, function (StreamEventBroadcastNow $dispatched): bool {
-                return $dispatched->broadcastAs() === 'text_delta'
-                    && ($dispatched->broadcastWith()['delta'] ?? null) === 'Hi';
-            });
-        }
+        Event::assertDispatched(AnonymousEvent::class, function (AnonymousEvent $dispatched): bool {
+            return $dispatched->broadcastAs() === 'text_delta'
+                && ($dispatched->broadcastWith()['delta'] ?? null) === 'Hi'
+                && $dispatched->shouldBroadcastNow();
+        });
+
+        $privateEvent = \Illuminate\Support\Facades\Broadcast::private('orders.1')
+            ->as('order.updated')
+            ->with(['id' => 1]);
+        $this->assertInstanceOf(AnonymousEvent::class, $privateEvent);
+        $this->assertSame('order.updated', $privateEvent->broadcastAs());
     }
 
     public function test_queued_jobs_and_queueable_trait_alias_dispatch(): void
@@ -118,5 +122,14 @@ class CompatStreamingAndBroadcastingTest extends CompatTestCase
         Queue::assertPushed(GenerateImage::class);
         Queue::assertPushed(GenerateAudio::class);
         Queue::assertPushed(GenerateTranscription::class);
+
+        $called = false;
+        $queued = agent('Queued')->queue('Hello')->then(function () use (&$called): void {
+            $called = true;
+        })->catch(function (): void {});
+
+        $this->assertInstanceOf(\Laravel\Ai\Responses\QueuedAgentResponse::class, $queued);
+        $this->assertFalse($called);
+        Queue::assertPushed(InvokeAgent::class);
     }
 }

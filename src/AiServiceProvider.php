@@ -3,8 +3,11 @@
 namespace Laravel\Ai;
 
 use Closure;
+use Illuminate\Broadcasting\BroadcastManager;
+use Illuminate\Contracts\Broadcasting\Factory as BroadcastingFactory;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -12,6 +15,7 @@ use Illuminate\Support\Stringable;
 use Laravel\Ai\Agents\SummarizeAgent;
 use Laravel\Ai\Classification\Boolean;
 use Laravel\Ai\Classification\CollectionChoice;
+use Laravel\Ai\Compat\Broadcasting\CompatBroadcastManager;
 use Laravel\Ai\Compat\CompatBootstrapper;
 use Laravel\Ai\Console\Commands\ChatCommand;
 use Laravel\Ai\Console\Commands\MakeAgentCommand;
@@ -31,6 +35,11 @@ class AiServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        if (! method_exists(BroadcastManager::class, 'on')) {
+            $this->app->singleton(BroadcastManager::class, fn ($app): BroadcastManager => new CompatBroadcastManager($app));
+            $this->app->alias(BroadcastManager::class, BroadcastingFactory::class);
+        }
+
         $this->app->singleton(AiManager::class, fn ($app): AiManager => new AiManager($app));
 
         $this->app->singleton(ConversationStore::class, fn (): DatabaseConversationStore => new DatabaseConversationStore(
@@ -46,6 +55,9 @@ class AiServiceProvider extends ServiceProvider
     public function boot(): void
     {
         CompatBootstrapper::boot();
+
+        $this->ensureCompatBroadcastManager();
+        $this->registerCompatValidationRules();
 
         if ($this->app->runningInConsole()) {
             $this->registerCommands();
@@ -264,5 +276,50 @@ class AiServiceProvider extends ServiceProvider
 
         Event::listen(Looping::class, $flush);
         Event::listen('Laravel\Octane\Contracts\OperationTerminated', $flush);
+    }
+
+    /**
+     * Upgrade the resolved BroadcastManager on Laravel 8-10 when needed.
+     */
+    protected function ensureCompatBroadcastManager(): void
+    {
+        if (method_exists(BroadcastManager::class, 'on')) {
+            return;
+        }
+
+        // Resolve once during boot so any deferred BroadcastServiceProvider loads before we upgrade it.
+        $existing = $this->app->make(BroadcastManager::class);
+
+        if ($existing instanceof BroadcastManager && ! method_exists($existing, 'on')) {
+            $compat = new CompatBroadcastManager($this->app);
+
+            Closure::bind(function () use ($existing, $compat): void {
+                $compat->customCreators = $existing->customCreators;
+            }, null, BroadcastManager::class)();
+
+            $this->app->instance(BroadcastManager::class, $compat);
+            $this->app->alias(BroadcastManager::class, BroadcastingFactory::class);
+            Broadcast::clearResolvedInstance(BroadcastManager::class);
+            Broadcast::clearResolvedInstance(BroadcastingFactory::class);
+            Broadcast::clearResolvedInstance('Illuminate\Broadcasting\BroadcastManager');
+        }
+    }
+
+    /**
+     * Register validation rules required by JsonSchema on Laravel 8-10.
+     */
+    protected function registerCompatValidationRules(): void
+    {
+        if (method_exists(\Illuminate\Validation\Validator::class, 'validateList')) {
+            return;
+        }
+
+        $this->callAfterResolving('validator', static function ($validator): void {
+            $validator->extend(
+                'list',
+                static fn (string $attribute, mixed $value): bool => is_array($value) && array_is_list($value),
+                'The :attribute field must be a list.',
+            );
+        });
     }
 }
