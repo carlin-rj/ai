@@ -37,7 +37,7 @@ class JsonSchema
     /**
      * Get the Laravel validation rules for the properties of the given object schema.
      *
-     * @param  \Illuminate\JsonSchema\Types\Type|array<string, mixed>  $schema
+     * @param  Type|array<string, mixed>  $schema
      * @return array<string, array<int, mixed>>
      *
      * @throws \InvalidArgumentException

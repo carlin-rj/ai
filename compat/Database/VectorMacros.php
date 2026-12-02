@@ -4,11 +4,10 @@ namespace Laravel\Ai\Compat\Database;
 
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\Schema\Builder;
 use Illuminate\Database\Schema\Grammars\PostgresGrammar as SchemaPostgresGrammar;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Fluent;
 use InvalidArgumentException;
 use Laravel\Ai\Embeddings;
@@ -39,7 +38,7 @@ class VectorMacros
 
     protected static function registerSchemaMacros(): void
     {
-        $builderClass = \Illuminate\Database\Schema\Builder::class;
+        $builderClass = Builder::class;
 
         if (! method_exists($builderClass, 'macro')) {
             return;
@@ -48,7 +47,7 @@ class VectorMacros
         if (! method_exists($builderClass, 'ensureVectorExtensionExists')
             && ! $builderClass::hasMacro('ensureVectorExtensionExists')) {
             $builderClass::macro('ensureVectorExtensionExists', function (?string $connection = null): void {
-                /** @var \Illuminate\Database\Schema\Builder $this */
+                /** @var Builder $this */
                 $conn = $connection ? DB::connection($connection) : $this->getConnection();
 
                 if ($conn->getDriverName() !== 'pgsql') {

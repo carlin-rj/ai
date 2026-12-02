@@ -2,6 +2,7 @@
 
 namespace Tests\Compat;
 
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -15,7 +16,7 @@ class CompatConsoleAndMacrosTest extends CompatTestCase
 {
     public function test_make_commands_register_descriptions_and_generate_files_without_prompts(): void
     {
-        $commands = $this->app->make(\Illuminate\Contracts\Console\Kernel::class)->all();
+        $commands = $this->app->make(Kernel::class)->all();
 
         $this->assertArrayHasKey('make:agent', $commands);
         $this->assertArrayHasKey('make:tool', $commands);

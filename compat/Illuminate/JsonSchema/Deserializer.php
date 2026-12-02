@@ -50,7 +50,7 @@ class Deserializer
      *
      * @param  array<string, mixed>  $schema
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public static function deserialize(array $schema): Types\Type
     {
@@ -63,7 +63,7 @@ class Deserializer
      * @param  array<string, mixed>  $schema
      * @param  array<int, string>  $refs
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function build(array $schema, array $refs = []): Types\Type
     {
@@ -116,7 +116,7 @@ class Deserializer
      * @param  array<string, mixed>  $schema
      * @param  array<int, string>  $refs
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function buildAnyOfComposition(array $schema, array $refs = []): ?Types\AnyOfType
     {
@@ -163,7 +163,7 @@ class Deserializer
      * @param  array<string, mixed>  $schema
      * @param  array<int, string>  $refs
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function buildObject(array $schema, array $refs = []): Types\ObjectType
     {
@@ -206,7 +206,7 @@ class Deserializer
      * @param  array<string, mixed>  $schema
      * @param  array<int, string>  $refs
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function buildArray(array $schema, array $refs = []): Types\ArrayType
     {
@@ -293,7 +293,7 @@ class Deserializer
      * @param  (callable(int|float): (int|float))|null  $cast
      * @return TType
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function applyNumericBounds(Types\IntegerType|Types\NumberType $type, array $schema, ?callable $cast = null)
     {
@@ -319,7 +319,7 @@ class Deserializer
      *
      * @param  array<string, mixed>  $schema
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function applyCommon(Types\Type $type, array $schema): void
     {
@@ -351,7 +351,7 @@ class Deserializer
      * @param  array<string, mixed>  $schema
      * @return array{0: string|array<int, string>, 1: bool}
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function resolveType(array $schema): array
     {
@@ -445,7 +445,7 @@ class Deserializer
      *
      * @param  array<string, mixed>  $schema
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function ensureUnionConstraintsAreSupported(array $schema): void
     {
@@ -472,7 +472,7 @@ class Deserializer
      * @param  array<int, string>  $refs
      * @return array{0: array<string, mixed>, 1: bool, 2: array<int, string>}
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function normalizeUnions(array $schema, array $refs = []): array
     {
@@ -542,7 +542,7 @@ class Deserializer
      * @param  array<int, string>  $refs
      * @return array{0: array<string, mixed>, 1: array<int, string>}
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function resolveRef(array $schema, array $refs = []): array
     {
@@ -577,7 +577,7 @@ class Deserializer
      *
      * @return array<string, mixed>
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function lookupRef(string $ref): array
     {
@@ -631,7 +631,7 @@ class Deserializer
     /**
      * Cast the given number to an integer, rejecting non-integer values.
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     protected function toInteger(int|float $value): int
     {

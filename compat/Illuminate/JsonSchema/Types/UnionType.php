@@ -25,7 +25,7 @@ class UnionType extends Type
      *
      * @param  array<int, string>  $types
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function __construct(array $types)
     {

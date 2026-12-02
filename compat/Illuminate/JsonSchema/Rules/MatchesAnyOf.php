@@ -5,6 +5,7 @@ namespace Illuminate\JsonSchema\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
 class MatchesAnyOf implements ValidationRule
 {
@@ -13,14 +14,12 @@ class MatchesAnyOf implements ValidationRule
      *
      * @param  array<int, array<string, array<int, mixed>>>  $branches  The rules for each branch, keyed under "value".
      */
-    public function __construct(protected array $branches)
-    {
-    }
+    public function __construct(protected array $branches) {}
 
     /**
      * Run the validation rule.
      *
-     * @param  \Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

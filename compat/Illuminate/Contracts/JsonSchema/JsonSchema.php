@@ -3,49 +3,58 @@
 namespace Illuminate\Contracts\JsonSchema;
 
 use Closure;
+use Illuminate\JsonSchema\Types\AnyOfType;
+use Illuminate\JsonSchema\Types\ArrayType;
+use Illuminate\JsonSchema\Types\BooleanType;
+use Illuminate\JsonSchema\Types\IntegerType;
+use Illuminate\JsonSchema\Types\NumberType;
+use Illuminate\JsonSchema\Types\ObjectType;
+use Illuminate\JsonSchema\Types\StringType;
+use Illuminate\JsonSchema\Types\Type;
+use Illuminate\JsonSchema\Types\UnionType;
 
 interface JsonSchema
 {
     /**
      * Create a new object schema instance.
      *
-     * @param  (Closure(JsonSchema): array<string, \Illuminate\JsonSchema\Types\Type>)|array<string, \Illuminate\JsonSchema\Types\Type>  $properties
-     * @return \Illuminate\JsonSchema\Types\ObjectType
+     * @param  (Closure(JsonSchema): array<string, Type>)|array<string, Type>  $properties
+     * @return ObjectType
      */
     public function object(Closure|array $properties = []);
 
     /**
      * Create a new array property instance.
      *
-     * @return \Illuminate\JsonSchema\Types\ArrayType
+     * @return ArrayType
      */
     public function array();
 
     /**
      * Create a new string property instance.
      *
-     * @return \Illuminate\JsonSchema\Types\StringType
+     * @return StringType
      */
     public function string();
 
     /**
      * Create a new integer property instance.
      *
-     * @return \Illuminate\JsonSchema\Types\IntegerType
+     * @return IntegerType
      */
     public function integer();
 
     /**
      * Create a new number property instance.
      *
-     * @return \Illuminate\JsonSchema\Types\NumberType
+     * @return NumberType
      */
     public function number();
 
     /**
      * Create a new boolean property instance.
      *
-     * @return \Illuminate\JsonSchema\Types\BooleanType
+     * @return BooleanType
      */
     public function boolean();
 
@@ -53,15 +62,15 @@ interface JsonSchema
      * Create a new multi-type union instance.
      *
      * @param  array<int, string>  $types
-     * @return \Illuminate\JsonSchema\Types\UnionType
+     * @return UnionType
      */
     public function union(array $types);
 
     /**
      * Create a new anyOf schema instance.
      *
-     * @param  (Closure(JsonSchema): array<int, \Illuminate\JsonSchema\Types\Type>)|array<int, \Illuminate\JsonSchema\Types\Type>  $schemas
-     * @return \Illuminate\JsonSchema\Types\AnyOfType
+     * @param  (Closure(JsonSchema): array<int, Type>)|array<int, Type>  $schemas
+     * @return AnyOfType
      */
     public function anyOf(Closure|array $schemas);
 }

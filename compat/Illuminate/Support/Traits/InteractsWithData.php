@@ -3,12 +3,16 @@
 namespace Illuminate\Support\Traits;
 
 use Carbon\CarbonInterval;
+use Carbon\Exceptions\InvalidFormatException;
 use Carbon\Unit;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Stringable;
+use Ramsey\Uuid\Exception\InvalidUuidStringException;
 use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidInterface;
 use stdClass;
 use Symfony\Component\Uid\Ulid;
 
@@ -245,7 +249,7 @@ trait InteractsWithData
      * @param  string  $key
      * @param  mixed  $default
      * @param  bool  $strict
-     * @return \Illuminate\Support\Stringable
+     * @return Stringable
      */
     public function str($key, $default = null, $strict = false)
     {
@@ -260,7 +264,7 @@ trait InteractsWithData
      * @param  string  $key
      * @param  mixed  $default
      * @param  bool  $strict
-     * @return \Illuminate\Support\Stringable
+     * @return Stringable
      */
     public function string($key, $default = null, $strict = false)
     {
@@ -364,9 +368,9 @@ trait InteractsWithData
      * @param  string  $key
      * @param  string|null  $format
      * @param  \UnitEnum|string|null  $tz
-     * @return \Illuminate\Support\Carbon|null
+     * @return Carbon|null
      *
-     * @throws \Carbon\Exceptions\InvalidFormatException
+     * @throws InvalidFormatException
      */
     public function date($key, $format = null, $tz = null)
     {
@@ -387,8 +391,8 @@ trait InteractsWithData
      * Retrieve data from the instance as a CarbonInterval instance.
      *
      * @param  string  $key
-     * @param  \Carbon\Unit|string|null  $unit
-     * @return \Carbon\CarbonInterval|null
+     * @param  Unit|string|null  $unit
+     * @return CarbonInterval|null
      */
     public function interval($key, $unit = null)
     {
@@ -411,9 +415,9 @@ trait InteractsWithData
      * Retrieve data from the instance as a UUID instance.
      *
      * @param  string  $key
-     * @return \Ramsey\Uuid\UuidInterface|null
+     * @return UuidInterface|null
      *
-     * @throws \Ramsey\Uuid\Exception\InvalidUuidStringException
+     * @throws InvalidUuidStringException
      */
     public function uuid($key)
     {
@@ -428,7 +432,7 @@ trait InteractsWithData
      * Retrieve data from the instance as a ULID instance.
      *
      * @param  string  $key
-     * @return \Symfony\Component\Uid\Ulid|null
+     * @return Ulid|null
      *
      * @throws \InvalidArgumentException
      */
@@ -510,7 +514,7 @@ trait InteractsWithData
      * Retrieve data from the instance as a collection.
      *
      * @param  array|string|null  $key
-     * @return \Illuminate\Support\Collection
+     * @return Collection
      */
     public function collect($key = null)
     {

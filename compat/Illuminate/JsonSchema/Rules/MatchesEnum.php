@@ -4,6 +4,7 @@ namespace Illuminate\JsonSchema\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Translation\PotentiallyTranslatedString;
 
 class MatchesEnum implements ValidationRule
 {
@@ -12,14 +13,12 @@ class MatchesEnum implements ValidationRule
      *
      * @param  array<int, mixed>  $values
      */
-    public function __construct(protected array $values)
-    {
-    }
+    public function __construct(protected array $values) {}
 
     /**
      * Run the validation rule.
      *
-     * @param  \Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

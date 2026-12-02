@@ -6,6 +6,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
+use Laravel\Ai\AiManager;
+use Laravel\Ai\AnonymousAgent;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Messages\MessageRole;
@@ -27,7 +29,7 @@ class CompatAgentAndConversationTest extends CompatTestCase
 {
     public function test_agent_fake_works(): void
     {
-        Ai::fakeAgent(\Laravel\Ai\AnonymousAgent::class, ['Fake reply']);
+        Ai::fakeAgent(AnonymousAgent::class, ['Fake reply']);
         $fakeResponse = agent('Be concise')->prompt('Hi');
         $this->assertSame('Fake reply', $fakeResponse->text);
     }
@@ -97,11 +99,11 @@ class CompatAgentAndConversationTest extends CompatTestCase
             $conversationId,
             'App\\Models\\User',
             42,
-            \Laravel\Ai\AnonymousAgent::class,
+            AnonymousAgent::class,
             new UserMessage('Hello!'),
         );
 
-        $provider = $this->app->make(\Laravel\Ai\AiManager::class)->instance('openai');
+        $provider = $this->app->make(AiManager::class)->instance('openai');
         $prompt = new AgentPrompt(agent('Hi'), 'Hello!', [], $provider, 'gpt-5.4');
         $step = new Step('Hi there!', [], [], FinishReason::Stop, new TextUsage(2, 3), new Meta('openai', 'gpt-5.4'), '', []);
         $agentResponse = (new AgentResponse('inv-1', 'Hi there!', new TextUsage(2, 3), new Meta('openai', 'gpt-5.4')))
